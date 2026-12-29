@@ -180,6 +180,8 @@ input.num{width:76px;min-height:38px;padding:4px 6px;text-align:center;font-weig
 #w-box summary h2{margin:0;font-size:20px}#w-box summary span{color:var(--mute);font-weight:500}
 #w-box summary::after{content:"Развернуть";margin-left:auto;color:var(--act);font-weight:500;font-size:15px}
 #w-box[open] summary::after{content:"Свернуть"}
+.branch{margin-bottom:12px}
+#cart .it.tick{grid-template-columns:36px minmax(0,1fr)}#cart .it.tick>div{grid-column:2;flex-wrap:wrap}
 .total{display:flex;justify-content:space-between;gap:10px;border-top:2px solid var(--act);padding:12px 0;font-weight:700}
 #v-hist{max-width:900px}
 @media(max-width:600px){.it.want{grid-template-columns:minmax(0,1fr)}.it.want.tick{grid-template-columns:36px minmax(0,1fr)}.it.tick>div{grid-column:2}.it.want>div{flex-wrap:wrap}}
@@ -188,7 +190,8 @@ input.num{width:76px;min-height:38px;padding:4px 6px;text-align:center;font-weig
 <div class="seg"><button id="s-want">Что купить</button><button id="s-hist">История закупок</button></div>
 <div id="v-want" class="two">
 <section><h2>Поиск в «Солнечном»</h2>
-<div class="bar" id="want-bar" style="margin-bottom:4px"><input id="w-name" type="search" maxlength="80" autocomplete="off" placeholder="Например, молоко" aria-label="Что купить"><button id="w-add">В корзину</button></div>
+<label class="branch">Филиал, который доставляет вам<select id="w-shop"></select><small>Товары и цены в филиалах разные. Выберите тот, из которого вам везут заказы.</small></label>
+<div class="bar" id="want-bar" style="margin-bottom:4px"><input id="w-name" type="search" maxlength="80" autocomplete="off" placeholder="Например, молоко" aria-label="Что купить"><button id="w-add">В корзину</button><button id="w-own">Вписать вручную</button></div>
 <div id="found" aria-live="polite"></div></section>
 <section><div class="place cart"><h2>Корзина<span id="c-n"></span></h2><div id="cart"><p class="empty">Загружаю…</p></div></div>
 <details id="w-box" open><summary><h2>Заканчивается дома</h2><span id="w-n"></span></summary><div id="wants"></div><div class="bar" id="hint-bar" style="margin-top:12px"><input id="hint-name" list="hint-list" maxlength="80" autocomplete="off" placeholder="Что заканчивается" aria-label="Что заканчивается"><datalist id="hint-list"></datalist><button id="hint-add">Добавить</button></div></details></section>
@@ -256,6 +259,18 @@ label small{font-size:13px;color:var(--mute);font-weight:400}
 <label class="w">Сколько заплатили, ₸<input id="b-price" inputmode="decimal" autocomplete="off"><small>Необязательно. Сумма сама попадёт в расходы.</small></label>
 <p class="err" role="alert"></p>
 <div class="acts"><button class="go" type="submit">Куплено</button><button type="button" data-close>Отмена</button></div>
+</form></dialog>
+
+<dialog id="d-item" aria-labelledby="h-item"><form id="f-item" novalidate>
+<h2 id="h-item"></h2>
+<label class="w">Наименование<input id="i-name" maxlength="120" autocomplete="off"></label>
+<label>Количество<input id="i-qty" inputmode="decimal" autocomplete="off"></label>
+<label>Единица<select id="i-unit"></select></label>
+<label><span id="i-sum-l"></span><input id="i-sum" inputmode="decimal" autocomplete="off"></label>
+<label>Раздел<select id="i-place"></select></label>
+<p class="w" id="i-note" style="color:var(--mute)"></p>
+<p class="err" role="alert"></p>
+<div class="acts"><button class="go" type="submit">Сохранить</button><button type="button" data-close>Отмена</button><button type="button" class="bad" data-del>Удалить</button></div>
 </form></dialog>
 
 <dialog id="d-cart" aria-labelledby="h-cart"><form id="f-cart" novalidate>
@@ -457,7 +472,7 @@ function drawBuys(){
   $('s-want').textContent='Что купить'+(ready&&cart.length?' · '+cart.length:'');$('s-hist').textContent='История закупок'+(buyDocs&&bs.length?' · '+bs.length:'');
   if(ready){
     $('c-n').textContent=cart.length||'';$('w-n').textContent=n||'';
-    $('cart').innerHTML=cart.map(x=>`<div class="it want tick${x.got?' got':''}"><label><input type="checkbox" data-g="${esc(x.id)}"${x.got?' checked':''} aria-label="Добавил на сайте магазина: ${esc(x.name)}"></label><span><a href="https://cc.kz/search/${encodeURIComponent(String(x.name).split(', ')[0])}" target="_blank" rel="noopener">${esc(x.name)}</a><small>${x.price?kzt(x.price)+' за '+esc(x.unit||'шт')+(x.qty!=1?' · вместе '+kzt(x.price*x.qty):''):'цена не указана'}</small></span><div><div class="step"><button data-q="-1" data-i="${esc(x.id)}" aria-label="Меньше: ${esc(x.name)}">−</button><button class="num" data-num="${esc(x.id)}" title="Вписать количество" aria-label="Количество: ${esc(x.name)}">${fmt(x.qty||1)} ${esc(x.unit||'шт')}</button><button data-q="1" data-i="${esc(x.id)}" aria-label="Больше: ${esc(x.name)}">+</button></div><button class="bad" data-x="${esc(x.id)}" aria-label="Убрать из корзины: ${esc(x.name)}">Убрать</button></div></div>`).join('')+
+    $('cart').innerHTML=cart.map(x=>`<div class="it want tick${x.got?' got':''}"><label><input type="checkbox" data-g="${esc(x.id)}"${x.got?' checked':''} aria-label="Добавил на сайте магазина: ${esc(x.name)}"></label><span><a href="https://cc.kz/search/${encodeURIComponent(String(x.name).split(', ')[0])}" target="_blank" rel="noopener">${esc(x.name)}</a><small>${x.price?kzt(x.price)+' за '+esc(x.unit||'шт')+(x.qty!=1?' · вместе '+kzt(x.price*x.qty):''):'цена не указана'}</small></span><div><div class="step"><button data-q="-1" data-i="${esc(x.id)}" aria-label="Меньше: ${esc(x.name)}">−</button><button class="num" data-num="${esc(x.id)}" title="Вписать количество" aria-label="Количество: ${esc(x.name)}">${fmt(x.qty||1)} ${esc(x.unit||'шт')}</button><button data-q="1" data-i="${esc(x.id)}" aria-label="Больше: ${esc(x.name)}">+</button></div><button data-e="${esc(x.id)}" aria-label="Изменить: ${esc(x.name)}">Изменить</button><button class="bad" data-x="${esc(x.id)}" aria-label="Убрать из корзины: ${esc(x.name)}">Убрать</button></div></div>`).join('')+
       (cart.length?`<p class="empty">${cart.every(x=>x.got)?'Всё отмечено, можно оформлять заказ в магазине.':'Осталось добавить на сайте магазина: '+cart.filter(x=>!x.got).length+' из '+cart.length}</p><div class="total"><span>Итого${cart.some(x=>!x.price)?' без товаров, где нет цены':''}</span><span>${kzt(sum)}</span></div><button class="go" data-pay>Записать покупку</button>`:'<p class="empty">Корзина пуста. Найдите товар слева или впишите своё и нажмите «В корзину».</p>');
     $('wants').innerHTML=lack.map(p=>`<div class="it want"><span>${esc(p.name)}<small>${p.qty>0?'осталось '+fmt(p.qty)+' '+esc(p.unit):'закончилось'}</small></span><div><button data-f="${esc(p.id)}" aria-label="Найти: ${esc(p.name)}">Найти</button><button data-p="${esc(p.id)}" aria-label="В корзину: ${esc(p.name)}">В корзину</button><button class="bad" data-h="${esc(p.id)}" aria-label="Убрать из подсказки: ${esc(p.name)}">Убрать</button></div></div>`).join('')||'<p class="empty">Пока всего хватает. Когда что-то закончится, оно появится здесь само.</p>';
     $('hint-list').innerHTML=fs.filter(p=>!need(p)).map(p=>`<option value="${esc(p.name)}">`).join('');
@@ -466,7 +481,8 @@ function drawBuys(){
   if(!buyDocs)return;
   const open=new Set([...document.querySelectorAll('.ord[open]')].map(d=>d.dataset.id)),first=!$('orders').querySelector('.ord');
   $('orders').innerHTML=bs.map((b,i)=>`<details class="place ord" data-id="${esc(b.id)}" style="margin-bottom:14px"${open.has(b.id)||(first&&!i)?' open':''}><summary><span><b>${esc(b.shop)}, ${esc(dm(b.date))}</b><small>${b.no?'Заказ № '+esc(b.no)+' · ':''}позиций: ${(b.items||[]).length}</small></span><b>${kzt(b.total)}</b></summary><div class="body">`+
-    (b.items||[]).map((x,k)=>`<div class="it"><span>${esc(x.name)}<small>${fmt(x.qty)} ${esc(x.unit)}${x.sum?' · '+kzt(x.sum):''}</small></span><div>${fs.some(p=>same(p.name,x.name))?'<small>в запасах</small>':`<button data-b="${esc(b.id)}" data-k="${k}" data-a="food">В запасы</button>`}${w.some(q=>same(q.name,x.name))?'<small>в корзине</small>':`<button data-b="${esc(b.id)}" data-k="${k}" data-a="want" aria-label="Купить снова: ${esc(x.name)}">Снова</button>`}</div></div>`).join('')+
+    (b.items||[]).map((x,k)=>`<div class="it want"><span>${esc(x.name)}<small>${fmt(x.qty)} ${esc(x.unit)}${x.sum?' · '+kzt(x.sum):''}</small></span><div><button data-b="${esc(b.id)}" data-k="${k}" data-a="edit" aria-label="Изменить: ${esc(x.name)}">Изменить</button>${fs.some(p=>same(p.name,x.name))?'<small>в запасах</small>':`<button data-b="${esc(b.id)}" data-k="${k}" data-a="food">В запасы</button>`}${w.some(q=>same(q.name,x.name))?'<small>в корзине</small>':`<button data-b="${esc(b.id)}" data-k="${k}" data-a="want" aria-label="Купить снова: ${esc(x.name)}">Снова</button>`}</div></div>`).join('')+
+    `<button style="margin-top:10px" data-b="${esc(b.id)}" data-a="add">Добавить товар</button> `+
     (!b.total?'':b.spent?'<p class="empty">Сумма записана в расходы.</p>':`<button class="go" style="margin-top:10px" data-b="${esc(b.id)}" data-a="spend">Записать ${kzt(b.total)} в расходы</button>`)+`</div></details>`).join('')||'<p class="empty">Закупок пока нет.</p>';
 }
 const cartSum=c=>Math.round(c.reduce((t,x)=>t+(+x.price||0)*(+x.qty||1),0));
@@ -477,7 +493,12 @@ for(const v of['want','hist'])$('s-'+v).onclick=()=>{buyTab=v;try{localStorage.s
 
 // поиск: сначала то, что уже покупали, затем каталог магазина
 const LIVE=true,CHEM=/быт|химия|стир|гигиен|уход|чист|моющ|бумаж|космет|зоо|корм|питом|подгуз|шампун|мыл|зуб|для себя/i;
-let shop=null,shopMsg='',ask=0,askT=0,ctl=null,rows=[];
+// номера складов магазина: у каждого филиала свой ассортимент и свои цены
+const SHOPS={2:'Костанай, Карбышева 85',3:'Костанай, Каирбекова 379',4:'Костанай, Промышленная 53',9:'Костанай, центр (Бородина 107)',1:'Гипермаркет на трассе, район Набережной',7:'Лисаковск',8:'Аркалык'};
+let shopNo=2,shop=null,shopMsg='',shopPage=1,shopMore=false,ask=0,askT=0,ctl=null,rows=[];
+$('w-shop').innerHTML=[2,3,4,9,1,7,8].map(k=>`<option value="${k}">${esc(SHOPS[k])}</option>`).join('');
+function useShop(n){if(!SHOPS[n]||n==shopNo)return;shopNo=+n;$('w-shop').value=shopNo;$('w-name').oninput()}
+$('w-shop').onchange=()=>{const n=+$('w-shop').value;useShop(n);if(db)db.doc('settings/shop').set({no:n}).then(()=>toast('Поиск идёт по филиалу: '+SHOPS[n])).catch(q=>toast(why(q)))};
 const query=()=>$('w-name').value.trim().replace(/\s+/g,' ');
 function drawFound(){
   const q=query(),el=$('found');
@@ -487,31 +508,34 @@ function drawFound(){
   const old=[...mine.values()].slice(0,5),w=wants();rows=[...old,...(shop||[])];
   const line=(x,i)=>`<div class="it${x.pic?' pic':''}">${x.pic?`<img src="${esc(x.pic)}" alt="" loading="lazy">`:''}<span>${esc(x.name)}<small><b>${x.price?kzt(x.price):'цена не указана'}</b>${x.was?` <s>${kzt(x.was)}</s>`:''} за ${esc(x.unit)}${x.none?' · нет в наличии':''}</small></span><div>${w.some(v=>same(v.name,x.name))?'<small>в корзине</small>':`<button data-r="${i}" aria-label="В корзину: ${esc(x.name)}">В корзину</button>`}</div></div>`;
   el.innerHTML=(old.length?'<h3>Вы уже покупали</h3>'+old.map(line).join(''):'')+
-    (LIVE?'<h3>В магазине</h3>'+(shop?shop.map((x,i)=>line(x,i+old.length)).join('')||'<p class="empty">В магазине ничего не нашлось.</p>':`<p class="empty">${esc(shopMsg)}</p>`):'')+
+    (LIVE?'<h3>В магазине</h3>'+(shop?shop.map((x,i)=>line(x,i+old.length)).join('')||'<p class="empty">В этом филиале ничего не нашлось. Товар можно вписать вручную.</p>':`<p class="empty">${esc(shopMsg)}</p>`):'')+(shop&&shopMore?'<button data-more style="margin:10px 12px 0 0">Показать ещё</button>':'')+
     `<a href="https://cc.kz/search/${encodeURIComponent(q)}" target="_blank" rel="noopener">Искать «${esc(q)}» на сайте магазина</a>`;
 }
-async function askShop(){
-  const q=query(),n=++ask;ctl?.abort();ctl=new AbortController();const c=ctl,t=setTimeout(()=>c.abort(),12000);
+async function askShop(page=1){
+  const q=query(),no=shopNo,n=++ask;ctl?.abort();ctl=new AbortController();const c=ctl,t=setTimeout(()=>c.abort(),12000);
   try{
-    const res=await fetch('https://catalog.cc.kz/api/v1/shop/2/products?page=1&limit=12&search='+encodeURIComponent(q),{credentials:'omit',signal:c.signal});
+    const res=await fetch('https://catalog.cc.kz/api/v1/shop/'+no+'/products?page='+page+'&limit=15&sort=sort_down&search='+encodeURIComponent(q),{credentials:'omit',signal:c.signal});
     if(!res.ok)throw 0;const j=await res.json();if(n!=ask)return;
-    shop=(j.data||[]).filter(x=>x?.name?.ru&&+x.price>0).map(x=>({name:String(x.name.ru),price:+x.price,was:+x.old_price>+x.price?+x.old_price:0,unit:x.measure?.code=='KGM'?'кг':'шт',none:x.balance!=null&&+x.balance<=0,
+    const list=(j.data||[]).filter(x=>x?.name?.ru&&+x.price>0).map(x=>({name:String(x.name.ru),price:+x.price,was:+x.old_price>+x.price?+x.old_price:0,unit:x.measure?.code=='KGM'?'кг':'шт',none:x.balance!=null&&+x.balance<=0,
       pic:/^https?:\/\/storage\.cc\.kz\//.test(x.preview)?x.preview.replace('http:','https:'):'',place:CHEM.test((x.sections||[]).map(v=>v.name).join(' '))?'Химия':'Продукты'}));
-  }catch{if(n!=ask)return;shop=null;shopMsg='Каталог магазина сейчас не отвечает. Товар можно добавить кнопкой «В корзину».'}
+    shop=page>1?[...(shop||[]),...list]:list;shopPage=page;shopMore=(j.data||[]).length==15;
+  }catch{if(n!=ask)return;if(page>1&&shop)return toast('Каталог магазина сейчас не отвечает. Попробуйте ещё раз.');shop=null;shopMsg='Каталог магазина сейчас не отвечает. Товар можно добавить кнопкой «В корзину».'}
   finally{clearTimeout(t)}
   drawFound();
 }
-$('w-name').oninput=()=>{shop=null;shopMsg='Ищу…';ask++;clearTimeout(askT);if(LIVE&&query().length>1)askT=setTimeout(askShop,400);drawFound()};
+$('w-name').oninput=()=>{shop=null;shopMsg='Ищу…';ask++;clearTimeout(askT);if(LIVE&&query().length>1)askT=setTimeout(()=>askShop(),400);drawFound()};
 function put(x){
   if(wants().some(v=>same(v.name,x.name))){toast('Уже в корзине: '+x.name);return Promise.resolve(false)}
   return addWant(x.name,{price:x.price||0,qty:1,unit:x.unit||'шт',place:kind(x),cat:x.cat||'Другое'}).then(()=>{toast('В корзине: '+x.name);return true}).catch(q=>{toast(why(q));return false})}
-$('found').onclick=e=>{const b=e.target.closest('button');if(b&&db&&rows[b.dataset.r]){b.disabled=true;put(rows[b.dataset.r])}};
+$('found').onclick=e=>{const b=e.target.closest('button');if(b&&'more'in b.dataset){b.disabled=true;b.textContent='Загружаю…';return askShop(shopPage+1).then(drawFound)}if(b&&db&&rows[b.dataset.r]){b.disabled=true;put(rows[b.dataset.r])}};
 async function wantFromInput(){const n=query();if(!n)return $('w-name').focus();if(!db)return toast('Хранилище ещё не подключилось.');
   if(await put({name:n,price:lastPrice(n)})){$('w-name').value='';$('w-name').oninput()}}
 $('w-add').onclick=wantFromInput;
+$('w-own').onclick=()=>{const n=query();openItem('want',null,{name:n,price:n?lastPrice(n):0})};
 $('wants').onclick=$('cart').onclick=e=>{const b=e.target.closest('button'),d=b?.dataset;if(!d||!db)return;
   if(d.num){const x=wants().find(q=>q.id==d.num);return x&&typeNum(b,+x.qty||1,n=>n>0&&patch('wants/'+x.id,{qty:n}).catch(q=>toast(why(q))))}
   if('pay'in d)return openCart();
+  if(d.e){const x=wants().find(q=>q.id==d.e);if(x)openItem('want',x);return}
   if(d.h){const p=foods().find(x=>x.id==d.h);if(p)patch('products/'+p.id,{hint:'off'}).then(()=>toast('Не напоминаю до следующей покупки: '+p.name,()=>patch('products/'+p.id,{hint:p.hint||''}).catch(q=>toast(why(q))))).catch(q=>toast(why(q)));return}
   if(d.f){const p=foods().find(x=>x.id==d.f);if(p){$('w-name').value=p.name.split(',')[0].split(' ').slice(0,2).join(' ');$('w-name').oninput();$('w-name').focus()}return}
   if(d.p){const p=foods().find(x=>x.id==d.p);if(p){b.disabled=true;put({...p,price:lastPrice(p.name)})}return}
@@ -530,7 +554,9 @@ function openCart(){const c=wants(),sum=cartSum(c);if(!c.length)return;
   show('cart',{oid:newId('buys')})}
 $('orders').onclick=e=>{const d=e.target.closest('button')?.dataset;if(!d||!db)return;const b=buys().find(x=>x.id==d.b);if(!b)return;
   if(d.a=='spend')return openOp('out',null,{sum:b.total,date:b.date,note:b.shop+(b.no?', заказ № '+b.no:''),buy:b.id});
-  const x=b.items[+d.k];
+  if(d.a=='add')return openItem('buy',null,{},b);
+  const x=b.items[+d.k];if(!x)return;
+  if(d.a=='edit')return openItem('buy',x,{},b,+d.k);
   if(d.a=='want')put({name:x.name,price:Math.round(x.sum/x.qty),unit:x.unit,place:grp(x),cat:x.cat});
   else openFood(null,{name:x.name,qty:x.qty,unit:x.unit,cat:x.cat||'Другое',place:grp(x)},null,true)};
 
@@ -667,6 +693,40 @@ function openBuy(p,want,pre){
   $('b-qty').value=fmt(pre?.qty||1);$('b-exp').value='';$('b-price').value=pre?.price?fmt(pre.price):'';
   show('buy',{id:p.id,want:want||null,oid:newId('ops')});
 }
+// товар корзины (цена за единицу) или прошлой закупки (сумма за всё количество)
+function openItem(where,x,pre,b,k){const inBuy=where=='buy',v=x||{name:'',qty:1,unit:'шт',...pre},m=inBuy?v.sum:v.price;
+  $('h-item').textContent=x?'Изменить товар':inBuy?'Добавить в закупку':'Вписать товар';
+  $('i-name').value=v.name;$('i-qty').value=fmt(v.qty||1);$('i-sum').value=m?fmt(m):'';
+  opts($('i-unit'),UNITS,v.unit||'шт');opts($('i-place'),PLACES,kind(v));
+  $('i-sum-l').textContent=inBuy?'Стоимость всего, ₸':'Цена за единицу, ₸';
+  $('i-note').textContent=inBuy?'Сумма закупки и записанный расход пересчитаются. Запасы дома не изменятся.':'Цену можно не указывать.';
+  show('item',{id:x?(inBuy?b.id:x.id):null,oid:x?null:inBuy?b.id:newId('wants'),where,k:x&&inBuy?k:null,was:x?{name:x.name,qty:x.qty,sum:x.sum}:null});
+  if(!x)(v.name?$('i-sum'):$('i-name')).focus();
+}
+// меняет одну позицию закупки (next=null удаляет) вместе с суммой закупки и расходом
+async function editBuy(id,k,was,next){
+  const ref=db.doc('buys/'+id),F=db.doc('ops/'+id+'-f'),H=db.doc('ops/'+id+'-h'),O=db.doc('ops/buy-'+id);
+  return db.runTransaction(async t=>{
+    const[bs,fs,hs,os]=await Promise.all([ref,F,H,O].map(r=>t.get(r)));
+    if(!bs.exists)throw'Эта закупка уже удалена.';
+    const b=bs.data(),items=[...(b.items||[])],old=k==null?null:items[k];
+    if(k!=null&&(!old||old.name!=was.name||old.qty!=was.qty||old.sum!=was.sum))throw'Эту закупку только что изменили на другом устройстве. Закройте окно и откройте товар снова.';
+    if(k==null)items.push(next);else if(next)items[k]={...old,...next};else items.splice(k,1);
+    const a={'Продукты':0,'Химия':0};if(old)a[kind(old)]-=+old.sum||0;if(next)a[next.place]+=+next.sum||0;
+    const diff=a['Продукты']+a['Химия'],total=Math.max(0,rnd((+b.total||0)+diff));
+    t.update(ref,{items,total});
+    if(!b.spent||(!a['Продукты']&&!a['Химия']))return true;
+    const put=(r,s,sum)=>sum>0?t.update(r,{sum}):t.delete(r);
+    if(os.exists){if(diff)put(O,os,rnd(os.data().sum+diff));return true}
+    if(!fs.exists&&!hs.exists)return false;
+    let f=rnd((fs.exists?+fs.data().sum:0)+a['Продукты']),h=rnd((hs.exists?+hs.data().sum:0)+a['Химия']);
+    if(f<0){h=rnd(h+f);f=0}if(h<0){f=Math.max(0,rnd(f+h));h=0}
+    const base=(fs.exists?fs:hs).data();
+    for(const[r,s,sum,cat]of[[F,fs,f,'Продукты'],[H,hs,h,'Бытовая химия']])if(s.exists)put(r,s,sum);else if(sum>0)t.set(r,{...base,sum,cat});
+    return true;
+  });
+}
+const NOOP='Закупка исправлена. Расход по ней не нашёлся, поправьте его во вкладке «Деньги», если нужно.';
 function openOp(type,o,pre){
   $('h-op').textContent=(o?'Изменить ':'Новый ')+(type=='in'?'доход':'расход');
   $('o-sum').value=o?fmt(o.sum):'';$('o-note').value=o?.note||'';
@@ -696,6 +756,20 @@ const SAVE={
     if(cur.k<0&&n>paid(p))throw'Столько не накоплено. Сейчас есть '+cash(paid(p),p)+'.';
     if(c=='debts'&&n>rest(p))throw'Это больше остатка долга: '+kzt(rest(p))+'.';
     await patch(c+'/'+p.id,{log:[...(p.log||[]),{id:cur.oid,sum:n*cur.k,date}]});
+  },
+  async item(){
+    const name=$('i-name').value.trim().replace(/\s+/g,' '),qty=num($('i-qty').value),m=price($('i-sum').value),unit=$('i-unit').value,place=$('i-place').value;
+    if(!name)throw'Напишите наименование.';if(!(qty>0))throw'Количество должно быть больше нуля.';if(isNaN(m))throw'Стоимость должна быть числом.';
+    if(cur.where=='buy'){
+      const c=cur,ok=await editBuy(c.id||c.oid,c.k,c.was,{name,qty,unit,sum:m,place,...(c.id?{}:{cat:'Другое'})});
+      return toast(ok?(c.id?'Закупка исправлена':'Добавлено в закупку: '+name):NOOP);
+    }
+    if(wants().some(x=>x.id!=cur.id&&x.id!=cur.oid&&same(x.name,name)))throw'Такой товар уже есть в корзине.';
+    const d={name,qty,unit,price:m,place};
+    if(cur.id)return patch('wants/'+cur.id,d);
+    await db.doc('wants/'+cur.oid).set({...d,cat:'Другое',at:Date.now()});
+    if(same(query(),name)){$('w-name').value='';$('w-name').oninput()}
+    toast('В корзине: '+name);
   },
   async cart(){
     const shopName=$('k-shop').value.trim()||'Магазин',date=$('k-date').value,total=price($('k-sum').value),id=cur.oid;
@@ -739,7 +813,7 @@ const SAVE={
     if(date.slice(0,7)!=month){month=date.slice(0,7);catF=null;subOps();draw()}
   }
 };
-for(const k of['food','buy','op','cart','pot','pay']){
+for(const k of['food','buy','op','cart','pot','pay','item']){
   const d=$('d-'+k),f=$('f-'+k),b=f.querySelector('[type=submit]'),er=f.querySelector('.err'),txt=b.textContent;
   f.onsubmit=async e=>{e.preventDefault();if(b.disabled)return;
     if(!db||!cur||(!cur.id&&!cur.oid)){er.textContent='Хранилище ещё не подключилось. Подождите немного и откройте форму снова.';return}
@@ -753,6 +827,10 @@ for(const k of['food','buy','op','cart','pot','pay']){
     const{id:_,...data}=it,ref=db.doc(c+'/'+id);
     try{await ref.delete();toast('Удалено: '+(it.name||it.cat),()=>ref.set(data).catch(e=>toast(why(e))))}catch(e){toast(why(e))}};
 }
+$('d-item').querySelector('[data-del]').onclick=async()=>{const c=cur;if(!c||!db)return;
+  if(c.where=='buy'){const er=$('f-item').querySelector('.err');try{const ok=await editBuy(c.id,c.k,c.was,null);$('d-item').close();toast(ok?'Удалено из закупки: '+c.was.name:NOOP)}catch(x){er.textContent=typeof x=='string'?x:why(x)}return}
+  const x=wants().find(q=>q.id==c.id);$('d-item').close();if(!x)return;const{id,...data}=x,ref=db.doc('wants/'+id);
+  try{await ref.delete();toast('Убрано: '+x.name,()=>ref.set(data).catch(q=>toast(why(q))))}catch(q){toast(why(q))}};
 let tt;function toast(t,undo,name='Вернуть'){const b=$('toast').lastElementChild;$('toast').firstElementChild.textContent=t;b.hidden=!undo;b.textContent=name;b.onclick=()=>{$('toast').hidden=true;undo?.()};$('toast').hidden=false;clearTimeout(tt);tt=setTimeout(()=>$('toast').hidden=true,8000)}
 
 // ---- загрузка
@@ -773,6 +851,7 @@ function start(){
   wait.b=wait.w=1;
   db.collection('buys').onSnapshot({includeMetadataChanges:true},s=>{got('b',s);if(s.empty&&s.metadata.fromCache)return;buyDocs=s.docs;drawBuys();drawHome()},dead);
   db.collection('wants').onSnapshot({includeMetadataChanges:true},s=>{got('w',s);if(s.empty&&s.metadata.fromCache)return;wantDocs=s.docs;drawBuys();drawHome()},dead);
+  db.doc('settings/shop').onSnapshot(s=>useShop(s.data()?.no),()=>{});
   wait.s=wait.d=1;
   db.collection('saves').onSnapshot({includeMetadataChanges:true},s=>{got('s',s);if(s.empty&&s.metadata.fromCache)return;saveDocs=s.docs;drawPots();drawHome()},dead);
   db.collection('debts').onSnapshot({includeMetadataChanges:true},s=>{got('d',s);if(s.empty&&s.metadata.fromCache)return;debtDocs=s.docs;drawPots();drawHome()},dead);
@@ -780,7 +859,7 @@ function start(){
 }
 
 // ---- копия записей файлом
-const PARTS=['products','buys','wants','ops','saves','debts'];
+const PARTS=['products','buys','wants','ops','saves','debts','settings'];
 $('save-copy').onclick=async()=>{if(!db)return;try{
   const out={app:'domashniy-uchet',date:today()};
   for(const c of PARTS)out[c]=(await db.collection(c).get({source:'server'})).docs.map(d=>({id:d.id,data:d.data()}));
