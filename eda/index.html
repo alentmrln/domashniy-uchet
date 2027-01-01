@@ -239,12 +239,19 @@ function drawGoal(){
   const g=goal||{},b=g.body||{},lw=[...weights].sort((a,b)=>a.id<b.id?1:-1)[0];
   const S=(id,t,o,v)=>`<label>${t}<select id="${id}">${o.map(([k,n])=>`<option value="${k}" ${k==v?'selected':''}>${n}</option>`).join('')}</select></label>`;
   $('t-goal').innerHTML=`<section><h2>Рассчитать</h2><div class="stack"><div class="g2">${F('c-w','Вес, кг',inp(lw?.kg??b.w))}${F('c-h','Рост, см',inp(b.h))}${F('c-a','Возраст',inp(b.a),'inputmode="numeric"')}${S('c-t','Тренировок в неделю',[[0,'0–1'],[1,'2–3'],[2,'4–5'],[3,'6–7']],b.t??1)}</div>${S('c-m','Задача',[['up','Набор массы'],['same','Держать вес']],b.m||'up')}<button data-a="calc">Рассчитать</button><p class="err" id="c-err" role="alert"></p></div></section>
-  <section><h2>Цель на день</h2><div class="stack"><div class="g2">${F('g-k','Калории',inp(g.k),'inputmode="numeric"')}${F('g-p','Белки, г',inp(g.p))}${F('g-f','Жиры, г',inp(g.f))}${F('g-c','Углеводы, г',inp(g.c))}</div><button class="go" data-a="save-goal">Сохранить цель</button><p class="err" id="g-e" role="alert"></p>
+  <section><h2>Цель на день</h2><div class="stack"><div class="g2">${F('g-k','Калории',inp(g.k),'inputmode="numeric"')}${F('g-p','Белки, г',inp(g.p))}${F('g-f','Жиры, г',inp(g.f))}${F('g-c','Углеводы, г',inp(g.c))}</div><div id="g-fit" aria-live="polite"></div><button class="go" data-a="save-goal">Сохранить цель</button><p class="err" id="g-e" role="alert"></p>
   <p class="mute">Расчёт примерный, по формуле Миффлина для мужчин. Вес за две-три недели не растёт: добавьте 150–200 ккал. Растёт быстрее 0,5 кг в неделю: убавьте.</p></div></section>
   <section><h2>Оформление</h2><div class="seg">${[['light','Светлое'],['dark','Тёмное'],['auto','Как на телефоне']].map(([k,n])=>`<button data-theme-set="${k}" aria-pressed="${themeIs()==k}">${n}</button>`).join('')}</div></section>
   <section><p class="mute">${esc(who)}</p><button class="txt" data-a="out">Выйти</button></section>`;
+  fit();
 }
 let who='';
+// граммы и калории должны сходиться: белки и углеводы по 4 ккал, жиры 9
+function fit(){
+  const v=Object.fromEntries(M.map(m=>[m,num($('g-'+m).value)])),k=Math.round(v.p*4+v.f*9+v.c*4),el=$('g-fit');
+  el.innerHTML=isNaN(k)||Math.abs(k-v.k)<=50?'':`<p class="mute">По этим граммам выходит ${f0(k)} ккал${isNaN(v.k)?'':', а в цели '+f0(v.k)}.</p><button data-a="fit" data-k="${k}" style="width:100%;margin-top:8px">Поставить ${f0(k)} ккал</button>`;
+}
+$('t-goal').oninput=e=>{if(/^g-/.test(e.target.id))fit()};
 
 // ---- окно
 let cb={};
@@ -327,9 +334,10 @@ function editWeight(x){
 $('tabs').onclick=e=>{const t=e.target.dataset.t;if(t){if(t=='day'&&tab=='day')day=today();tab=t;draw();scrollTo(0,0)}};
 $('prev').onclick=()=>{day=shift(day,-1);draw()};$('next').onclick=()=>{day=shift(day,1);draw()};$('day').onclick=()=>{day=today();draw()};
 const ACT={
+  fit(b){$('g-k').value=b.dataset.k;fit()},
   goal(){tab='goal';draw();scrollTo(0,0)},dish:()=>editDish(),prod:()=>editProd(),weight:()=>editWeight(),
   copy(){const y=dayLog(shift(day,-1)),ids=y.map(({id,...x},i)=>{const n=nid();put0('log',n,{...x,meal:mealOf(x),date:day,at:Date.now()+i});return n});toast('День повторён',()=>ids.forEach(i=>del('log',i)))},
-  calc(){const[w,h,a]=['c-w','c-h','c-a'].map(i=>num($(i).value));if(!(w>=40&&w<=250&&h>=140&&h<=230&&a>=18&&a<=99))return $('c-err').textContent='Проверьте вес, рост и возраст.';$('c-err').textContent='';const r=calc(w,h,a,+$('c-t').value,$('c-m').value);for(const m of M)$('g-'+m).value=r[m];$('g-k').scrollIntoView({block:'center'});toast('Посчитано. Проверьте и сохраните цель.')},
+  calc(){const[w,h,a]=['c-w','c-h','c-a'].map(i=>num($(i).value));if(!(w>=40&&w<=250&&h>=140&&h<=230&&a>=18&&a<=99))return $('c-err').textContent='Проверьте вес, рост и возраст.';$('c-err').textContent='';const r=calc(w,h,a,+$('c-t').value,$('c-m').value);for(const m of M)$('g-'+m).value=r[m];fit();$('g-k').scrollIntoView({block:'center'});toast('Посчитано. Проверьте и сохраните цель.')},
   'save-goal'(){const g={};for(const m of M){g[m]=num($('g-'+m).value);if(isNaN(g[m])||m=='k'&&!(g.k>=1200&&g.k<=7000))return $('g-e').textContent='Проверьте числа. Калории: от 1200 до 7000.'}
     const b={w:num($('c-w').value),h:num($('c-h').value),a:num($('c-a').value),t:+$('c-t').value,m:$('c-m').value};if(![b.w,b.h,b.a].some(isNaN))g.body=b;else if(goal?.body)g.body=goal.body;
     document.activeElement.blur();run(me.set({goal:g}));toast('Цель сохранена');tab='day';draw();scrollTo(0,0)},
@@ -338,7 +346,7 @@ const ACT={
 document.querySelector('main').onclick=e=>{
   const b=e.target.closest('button');if(!b)return;const d=b.dataset;
   if(d.themeSet){setTheme(d.themeSet);for(const x of b.parentNode.children)x.setAttribute('aria-pressed',x==b)}
-  else if(d.a)ACT[d.a]();
+  else if(d.a)ACT[d.a](b);
   else if(d.o){opened.has(d.o)?opened.delete(d.o):opened.add(d.o);draw();document.querySelector(`[data-o=${d.o}]`)?.focus({preventScroll:true})}
   else if(d.m){meal=d.m;choose(MEALS.find(x=>x[0]==meal)[1],pickLog,true)}
   else if(d.e){const x=log.find(q=>q.id==d.e);if(x)x.per?amount({id:x.ref,n:x.name,per:x.per,dish:x.unit!='г',pc:item(x.ref)?.pc,pn:item(x.ref)?.pn},x):hand(x)}
