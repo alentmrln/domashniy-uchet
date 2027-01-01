@@ -5,6 +5,11 @@
 <title>Дневник</title>
 <link rel="icon" href="icon.png?v=3" type="image/png">
 <link rel="apple-touch-icon" href="icon.png?v=3">
+<link rel="manifest" href="app.webmanifest">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Дневник">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="description" content="Дневник еды и тренировок.">
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#2b2e33">
@@ -431,17 +436,31 @@ document.querySelector('main').onclick=e=>{
 let seen=today();document.addEventListener('visibilitychange',()=>{if(!document.hidden&&today()!=seen){if(day==seen)day=today();seen=today();if(me)draw()}});
 
 // ---- вход
+const HELLO='Еда и тренировки в одном месте. Войдите, чтобы открыть свои записи.';
 const gate=(t,btn,err)=>{$('gate').hidden=false;$('g-text').textContent=t;$('g-in').hidden=!btn;$('g-err').textContent=err||''};
 if(!window.firebase||!window.FIREBASE_CONFIG)gate('Сайт не загрузился полностью. Проверьте интернет и обновите страницу.');
 else{
   firebase.initializeApp(window.FIREBASE_CONFIG);
   const auth=firebase.auth();auth.languageCode='ru';
-  $('g-in').onclick=()=>{$('g-err').textContent='';const p=new firebase.auth.GoogleAuthProvider();p.setCustomParameters({prompt:'select_account'});
+  // с экрана «Домой» всплывающее окно не работает: уходим на страницу Google и возвращаемся сюда
+  const CLIENT='962807644352-vc2d45dt9ejdi9510rb3i3cs16f4ok4d.apps.googleusercontent.com',HOME=location.origin+location.pathname.replace(/index\.html$/,'');
+  const app=navigator.standalone===true||matchMedia('(display-mode:standalone)').matches,back=new URLSearchParams(location.hash.slice(1));
+  let wait=false,fail='';
+  if(back.has('state')){
+    history.replaceState(null,'',HOME);let st=null;try{st=localStorage.getItem('eda-state');localStorage.removeItem('eda-state')}catch{}
+    if(st&&st==back.get('state')&&back.get('access_token')){wait=true;
+      auth.signInWithCredential(firebase.auth.GoogleAuthProvider.credential(null,back.get('access_token'))).catch(()=>{wait=false;gate(HELLO,true,'Не получилось войти. Попробуйте ещё раз.')})}
+    else if(back.get('error')!='access_denied')fail='Не получилось войти. Попробуйте ещё раз.';
+  }
+  const viaPage=()=>{const st=[...crypto.getRandomValues(new Uint8Array(16))].map(b=>b.toString(16).padStart(2,'0')).join('');
+    try{localStorage.setItem('eda-state',st)}catch{return $('g-err').textContent='Браузер запретил сохранять данные, вход невозможен.'}
+    location.assign('https://accounts.google.com/o/oauth2/v2/auth?'+new URLSearchParams({client_id:CLIENT,redirect_uri:HOME,response_type:'token',scope:'openid email profile',state:st,prompt:'select_account'}))};
+  $('g-in').onclick=()=>{$('g-err').textContent='';if(app)return viaPage();const p=new firebase.auth.GoogleAuthProvider();p.setCustomParameters({prompt:'select_account'});
     auth.signInWithPopup(p).catch(e=>{if(!/popup-closed|cancelled/.test(e.code))$('g-err').textContent=e.code=='auth/popup-blocked'?'Браузер заблокировал окно входа. Разрешите всплывающие окна для этого сайта.':'Не получилось войти. Откройте сайт в Safari и попробуйте ещё раз.'})};
   let uid=null;
   auth.onAuthStateChanged(async u=>{
     if(uid&&u?.uid!=uid)return location.reload();
-    if(!u)return gate('Еда и тренировки в одном месте. Войдите, чтобы открыть свои записи.',true);
+    if(!u)return wait?gate('Вхожу…'):gate(HELLO,true,fail);
     if(uid)return;uid=u.uid;who=u.email||'';
     const db=firebase.firestore();try{await db.enablePersistence({synchronizeTabs:true})}catch{}
     me=db.collection('food').doc(uid);$('gate').hidden=true;draw();

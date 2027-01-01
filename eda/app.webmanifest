@@ -1,0 +1,23 @@
+{
+ "name": "Дневник",
+ "short_name": "Дневник",
+ "lang": "ru",
+ "id": "./",
+ "start_url": "./",
+ "scope": "./",
+ "display": "standalone",
+ "background_color": "#25282d",
+ "theme_color": "#2b2e33",
+ "icons": [
+  {
+   "src": "icon-512.png",
+   "sizes": "512x512",
+   "type": "image/png"
+  },
+  {
+   "src": "icon.png",
+   "sizes": "180x180",
+   "type": "image/png"
+  }
+ ]
+}
