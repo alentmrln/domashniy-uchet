@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <title>Дневник</title>
-<link rel="icon" href="icon.png?v=3" type="image/png">
-<link rel="apple-touch-icon" href="icon.png?v=3">
+<link rel="icon" href="icon.png?v=4" type="image/png">
+<link rel="apple-touch-icon" href="icon.png?v=4">
 <link rel="manifest" href="app.webmanifest">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -439,7 +439,7 @@ document.querySelector('main').onclick=e=>{
 let seen=today();document.addEventListener('visibilitychange',()=>{if(!document.hidden&&today()!=seen){if(day==seen)day=today();seen=today();if(me)draw()}});
 
 // ---- новая версия: сверяем номер на сайте со своим. VER меняется при каждой публикации
-const VER='20270101192258';
+const VER='20270101192642';
 let asked=0;
 async function checkVer(){
   if(document.hidden||Date.now()-asked<60000)return;asked=Date.now();
