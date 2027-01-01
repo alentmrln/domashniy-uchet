@@ -27,7 +27,8 @@ setTheme();matchMedia('(prefers-color-scheme:dark)').addEventListener('change',(
 :root[data-theme=dark]{color-scheme:dark;--bg:#151719;--ink:#e9ebed;--mute:#a3a9af;--line:#2f3337;--band:#25282d;--soft:#2a2d31;--go:#f29a55;--on:#1d1006;--mid:#6b727a;--aim:#e9ebed;--red:#f58a94;--edge:#6f757c;--toast:#3d4248}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
-body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.4 "Golos Text",system-ui,sans-serif;font-variant-numeric:tabular-nums;-webkit-text-size-adjust:100%}
+/* iPhone поднимает нижнюю строку, если страница короче экрана: держим её чуть длиннее всегда */
+body{min-height:calc(100vh + env(safe-area-inset-bottom) + 1px);margin:0;background:var(--bg);color:var(--ink);font:17px/1.4 "Golos Text",system-ui,sans-serif;font-variant-numeric:tabular-nums;-webkit-text-size-adjust:100%}
 h1,h2,p{margin:0}
 h2{font-size:21px;line-height:1.25;font-weight:700}
 button,input,select{font:inherit;color:inherit}
@@ -87,7 +88,7 @@ li small{color:var(--mute);font-size:14px;font-weight:400}
 .sets button{padding:0;font-size:22px}
 .seg.kind{grid-template-columns:1fr 1fr;margin:0}
 .dot{width:12px;height:12px;border-radius:3px;flex:none}
-.dock{position:fixed;inset:auto 0 0;background:var(--bg);border-top:1px solid var(--line);padding:4px 0 calc(4px + env(safe-area-inset-bottom));z-index:2}
+.dock{position:fixed;inset:auto 0 0;background:var(--bg);border-top:1px solid var(--line);padding:4px 0 max(4px,calc(env(safe-area-inset-bottom) - 12px));z-index:2}
 .tabs{display:grid;grid-template-columns:repeat(4,1fr)}
 .tabs button{background:none;color:var(--mute);font-size:15px;padding:8px 0;border-radius:0}
 .tabs [aria-current]{color:var(--go);font-weight:700}
@@ -450,7 +451,7 @@ document.querySelector('main').onclick=e=>{
 let seen=today();document.addEventListener('visibilitychange',()=>{if(!document.hidden&&today()!=seen){if(day==seen)day=today();seen=today();if(me)draw()}});
 
 // ---- новая версия: сверяем номер на сайте со своим. VER меняется при каждой публикации
-const VER='20270101194209';
+const VER='20270101195714';
 let asked=0;
 async function checkVer(){
   if(document.hidden||Date.now()-asked<60000)return;asked=Date.now();
