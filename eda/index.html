@@ -3,28 +3,36 @@
 <head>
 <meta charset="utf-8">
 <title>Дневник еды</title>
-<link rel="icon" href="icon.png" type="image/png">
-<link rel="apple-touch-icon" href="icon.png">
+<link rel="icon" href="icon.png?v=2" type="image/png">
+<link rel="apple-touch-icon" href="icon.png?v=2">
 <meta name="description" content="Дневник еды: калории, белки, жиры и углеводы.">
 <meta name="robots" content="noindex">
-<meta name="theme-color" content="#1c2d47">
+<meta name="theme-color" content="#163d2e">
+<script>
+// тема: light, dark или auto (как на телефоне); выбор хранится на этом устройстве
+window.themeIs=()=>{try{return localStorage.getItem('eda-theme')||'auto'}catch{return window.themeNow||'auto'}};
+window.setTheme=t=>{if(t){window.themeNow=t;try{localStorage.setItem('eda-theme',t)}catch{}}t=t||themeIs();const d=t=='dark'||t=='auto'&&matchMedia('(prefers-color-scheme:dark)').matches;
+document.documentElement.dataset.theme=d?'dark':'light';document.querySelector('meta[name=theme-color]').content=d?'#0b2a1e':'#163d2e'};
+setTheme();matchMedia('(prefers-color-scheme:dark)').addEventListener('change',()=>setTheme());
+</script>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;500;700;900&display=swap">
 <style>
-:root{color-scheme:light;--ink:#1b2533;--mute:#566070;--line:#d9dfe7;--band:#1c2d47;--soft:#eef1f5;--go:#24487a;--mid:#5b7ca8;--brass:#e2b667;--red:#a12f2a}
+:root{color-scheme:light;--bg:#fff;--ink:#16241d;--mute:#52645a;--line:#d6e0da;--band:#163d2e;--soft:#ebf2ee;--go:#1d6b4a;--on:#fff;--mid:#6a9c84;--brass:#e9b949;--aim:#b5811a;--red:#a3322a;--edge:#7d9086;--bmute:#bcd3c8;--tick:#6f9786;--toast:#16241d}
+:root[data-theme=dark]{color-scheme:dark;--bg:#101814;--ink:#e6efe9;--mute:#9db0a5;--line:#2a3932;--band:#0b2a1e;--soft:#1f2d26;--go:#4fb286;--on:#08170f;--mid:#3d7f61;--aim:#e9b949;--red:#f0938a;--edge:#64786e;--toast:#33463d}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
-body{margin:0;background:#fff;color:var(--ink);font:17px/1.4 "Golos Text",system-ui,sans-serif;font-variant-numeric:tabular-nums;-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.4 "Golos Text",system-ui,sans-serif;font-variant-numeric:tabular-nums;-webkit-text-size-adjust:100%}
 h1,h2,p{margin:0}
 h2{font-size:21px;line-height:1.25;font-weight:700}
 button,input,select{font:inherit;color:inherit}
 button{cursor:pointer;min-height:44px;border:0;border-radius:8px;padding:8px 16px;background:var(--soft);font-weight:500}
-button.go{background:var(--go);color:#fff;font-weight:700}
+button.go{background:var(--go);color:var(--on);font-weight:700}
 button.bad{background:none;color:var(--red)}
 button.txt{background:none;color:var(--go);padding-inline:0}
 button:disabled{opacity:.5}
-:focus-visible{outline:3px solid #6f95c6;outline-offset:2px}
-input,select{width:100%;min-height:48px;border:1px solid #8a95a5;border-radius:8px;padding:8px 12px;background:#fff}
+:focus-visible{outline:3px solid var(--mid);outline-offset:2px}
+input,select{width:100%;min-height:48px;border:1px solid var(--edge);border-radius:8px;padding:8px 12px;background:var(--bg)}
 label{display:block;font-size:15px;color:var(--mute)}
 label input,label select{margin-top:4px;color:var(--ink);font-size:17px}
 .in{max-width:560px;margin:auto;padding-inline:20px}
@@ -39,7 +47,7 @@ section{padding-top:24px}
 .band button{background:none;color:#fff;font-size:26px;width:44px;padding:0}
 .band .day{font-size:17px;width:auto;font-weight:500}
 .left{font-size:44px;line-height:1.05;font-weight:900;letter-spacing:-.02em;margin-top:12px}
-.sub{color:#c5d0e0;margin-top:4px}
+.sub{color:var(--bmute);margin-top:4px}
 .ruler{display:block;width:100%;height:58px;margin-top:16px}
 
 .mac{display:grid;grid-template-columns:88px 1fr auto;gap:10px 12px;align-items:center;padding-top:20px}
@@ -52,35 +60,38 @@ li b{font-weight:500;display:block;overflow-wrap:anywhere}
 li .n{white-space:nowrap;font-weight:700}
 li small{color:var(--mute);font-size:14px;font-weight:400}
 
-.dock{position:fixed;inset:auto 0 0;background:#fff;border-top:1px solid var(--line);padding:10px 0 calc(4px + env(safe-area-inset-bottom));z-index:2}
+.dock{position:fixed;inset:auto 0 0;background:var(--bg);border-top:1px solid var(--line);padding:10px 0 calc(4px + env(safe-area-inset-bottom));z-index:2}
 .dock .go{width:100%;min-height:52px;font-size:18px}
 .tabs{display:grid;grid-template-columns:repeat(4,1fr)}
 .tabs button{background:none;color:var(--mute);font-size:15px;padding:8px 0;border-radius:0}
 .tabs [aria-current]{color:var(--go);font-weight:700}
 
-dialog{border:0;padding:0;margin:0;width:100%;max-width:none;height:100dvh;max-height:none;color:var(--ink);background:#fff}
-dialog::backdrop{background:#1b253399}
+dialog{border:0;padding:0;margin:0;width:100%;max-width:none;height:100dvh;max-height:none;color:var(--ink);background:var(--bg)}
+dialog::backdrop{background:#0009}
 dialog .in{padding-block:calc(12px + env(safe-area-inset-top)) calc(24px + env(safe-area-inset-bottom))}
 @media(min-width:620px){dialog{width:520px;height:min(760px,92dvh);margin:auto;border-radius:12px}}
 .amt{font-size:40px;font-weight:900;text-align:center;min-height:76px;margin-top:4px!important}
 .chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
 .sum{margin-top:20px;padding-block:14px;border-block:1px solid var(--line)}
 .sum strong{font-size:26px;display:block}
+.seg{display:grid;grid-template-columns:1fr 1fr 1.5fr;gap:8px;margin-top:12px}
+.seg button{padding-inline:4px}
+.seg [aria-pressed=true]{background:var(--go);color:var(--on);font-weight:700}
 .stack{display:grid;gap:14px;margin-top:16px}
 .err{color:var(--red);font-size:15px}
 .week{display:grid;grid-template-columns:repeat(7,1fr);margin-top:12px}
 .week button{background:none;padding:0;border-radius:4px;font-size:13px;font-weight:400;color:var(--mute)}
-.col{height:150px;position:relative;border-bottom:1px solid #8a95a5}
+.col{height:150px;position:relative;border-bottom:1px solid var(--edge)}
 .col i{position:absolute;bottom:0;left:50%;translate:-50%;width:22px;background:var(--mid);border-radius:4px 4px 0 0}
-.col u{position:absolute;left:0;right:0;border-top:2px solid var(--brass)}
+.col u{position:absolute;left:0;right:0;border-top:2px solid var(--aim)}
 .week .now i{background:var(--go)}
 .week .v{display:block;color:var(--ink);margin-top:4px}
-.key{display:inline-block;width:18px;border-top:2px solid var(--brass);vertical-align:middle;margin-right:6px}
-#toast{position:fixed;top:auto;left:16px;right:16px;width:auto;bottom:calc(140px + env(safe-area-inset-bottom));max-width:528px;margin:auto;background:var(--ink);color:#fff;border:0;border-radius:8px;padding:8px 16px;min-height:52px;display:flex;align-items:center;justify-content:space-between;gap:12px;z-index:9}
+.key{display:inline-block;width:18px;border-top:2px solid var(--aim);vertical-align:middle;margin-right:6px}
+#toast{position:fixed;top:auto;left:16px;right:16px;width:auto;bottom:calc(140px + env(safe-area-inset-bottom));max-width:528px;margin:auto;background:var(--toast);color:#fff;border:0;border-radius:8px;padding:8px 16px;min-height:52px;display:flex;align-items:center;justify-content:space-between;gap:12px;z-index:9}
 #toast button{background:none;color:var(--brass);padding:0;font-weight:700}
 #gate{position:fixed;inset:0;background:var(--band);color:#fff;display:grid;align-content:center;z-index:5}
 #gate h1{font-size:40px;line-height:1.05;font-weight:900;letter-spacing:-.02em}
-#gate p{margin:12px 0 24px;color:#c5d0e0}
+#gate p{margin:12px 0 24px;color:var(--bmute)}
 #gate .go{background:#fff;color:var(--band);width:100%;min-height:52px}
 #gate .err{color:#ffc2bb;min-height:1.4em;margin-top:12px}
 </style>
@@ -162,9 +173,9 @@ function dishSum(d){return sum(d.parts.map(x=>scale(x,x.g/100)))}
 // ---- шкала
 function ruler(k,g){
   const W=350,max=Math.max(g*1.15,k*1.05,1000),x=v=>4+v/max*(W-8);let s='';
-  for(let v=0;v<=max;v+=100){const big=v%1000==0,mid=v%500==0;s+=`<line x1="${x(v)}" x2="${x(v)}" y1="18" y2="${big?36:mid?30:25}" stroke="${v<=k?'#fff':'#7f93b0'}" stroke-width="${big?2:1}"/>`;
-    if(big)s+=`<text x="${Math.max(x(v),4)}" y="53" fill="#c5d0e0" font-size="13" text-anchor="${v?'middle':'start'}">${f0(v)}</text>`}
-  if(g)s+=`<line x1="${x(g)}" x2="${x(g)}" y1="6" y2="38" stroke="#e2b667" stroke-width="3"/>`;
+  for(let v=0;v<=max;v+=100){const big=v%1000==0,mid=v%500==0;s+=`<line x1="${x(v)}" x2="${x(v)}" y1="18" y2="${big?36:mid?30:25}" style="stroke:${v<=k?'#fff':'var(--tick)'}" stroke-width="${big?2:1}"/>`;
+    if(big)s+=`<text x="${Math.max(x(v),4)}" y="53" style="fill:var(--bmute)" font-size="13" text-anchor="${v?'middle':'start'}">${f0(v)}</text>`}
+  if(g)s+=`<line x1="${x(g)}" x2="${x(g)}" y1="6" y2="38" style="stroke:var(--brass)" stroke-width="3"/>`;
   s+=`<path d="M${x(k)-7} 2h14l-7 13z" fill="#fff"/>`;
   $('ruler').setAttribute('viewBox',`0 0 ${W} 58`);$('ruler').setAttribute('aria-label',`Съедено ${f0(k)} ккал${g?' из '+f0(g):''}`);$('ruler').innerHTML=s;
 }
@@ -204,9 +215,9 @@ function chart(W){
   W=W.slice(-30);if(W.length<2)return'<p class="mute">График появится со второго взвешивания.</p>';
   const v=W.map(x=>x.kg),lo=Math.floor(Math.min(...v)-1),hi=Math.ceil(Math.max(...v)+1),t0=+parse(W[0].id),t1=+parse(W.at(-1).id);
   const X=x=>40+(+parse(x.id)-t0)/(t1-t0)*250,Y=k=>130-(k-lo)/(hi-lo)*115,e=W.at(-1);
-  return`<svg viewBox="0 0 350 155" style="width:100%;margin-top:8px" role="img" aria-label="Вес: было ${f1(v[0])}, сейчас ${f1(e.kg)} кг">${[lo,hi].map(k=>`<line x1="40" x2="345" y1="${Y(k)}" y2="${Y(k)}" stroke="#d9dfe7"/><text x="0" y="${Y(k)+5}" font-size="13" fill="#566070">${k}</text>`).join('')}
-  <polyline points="${W.map(x=>X(x)+','+Y(x.kg)).join(' ')}" fill="none" stroke="#24487a" stroke-width="2"/>${W.map(x=>`<circle cx="${X(x)}" cy="${Y(x.kg)}" r="4" fill="#24487a" stroke="#fff" stroke-width="2"><title>${dt(x.id,{day:'numeric',month:'long'})}: ${f1(x.kg)} кг</title></circle>`).join('')}
-  <text x="${X(e)+9}" y="${Y(e.kg)+5}" font-size="15" font-weight="700" fill="#1b2533">${f1(e.kg)}</text><text x="40" y="151" font-size="13" fill="#566070">${dt(W[0].id,{day:'numeric',month:'short'})}</text><text x="290" y="151" font-size="13" fill="#566070" text-anchor="middle">${dt(e.id,{day:'numeric',month:'short'})}</text></svg>`;
+  return`<svg viewBox="0 0 350 155" style="width:100%;margin-top:8px" role="img" aria-label="Вес: было ${f1(v[0])}, сейчас ${f1(e.kg)} кг">${[lo,hi].map(k=>`<line x1="40" x2="345" y1="${Y(k)}" y2="${Y(k)}" style="stroke:var(--line)"/><text x="0" y="${Y(k)+5}" font-size="13" style="fill:var(--mute)">${k}</text>`).join('')}
+  <polyline points="${W.map(x=>X(x)+','+Y(x.kg)).join(' ')}" fill="none" style="stroke:var(--go)" stroke-width="2"/>${W.map(x=>`<circle cx="${X(x)}" cy="${Y(x.kg)}" r="4" style="fill:var(--go);stroke:var(--bg)" stroke-width="2"><title>${dt(x.id,{day:'numeric',month:'long'})}: ${f1(x.kg)} кг</title></circle>`).join('')}
+  <text x="${X(e)+9}" y="${Y(e.kg)+5}" font-size="15" font-weight="700" style="fill:var(--ink)">${f1(e.kg)}</text><text x="40" y="151" font-size="13" style="fill:var(--mute)">${dt(W[0].id,{day:'numeric',month:'short'})}</text><text x="290" y="151" font-size="13" style="fill:var(--mute)" text-anchor="middle">${dt(e.id,{day:'numeric',month:'short'})}</text></svg>`;
 }
 const li=(x,a,r)=>`<li><button ${a}><span><b>${esc(x.n)}</b><small>${r}</small></span><span class="n">${f0(x.k)} <small>ккал</small></span></button></li>`;
 function drawFood(){
@@ -223,6 +234,7 @@ function drawGoal(){
   $('t-goal').innerHTML=`<section><h2>Рассчитать</h2><div class="stack"><div class="g2">${F('c-w','Вес, кг',inp(lw?.kg??b.w))}${F('c-h','Рост, см',inp(b.h))}${F('c-a','Возраст',inp(b.a),'inputmode="numeric"')}${S('c-t','Тренировок в неделю',[[0,'0–1'],[1,'2–3'],[2,'4–5'],[3,'6–7']],b.t??1)}</div>${S('c-m','Задача',[['up','Набор массы'],['same','Держать вес']],b.m||'up')}<button data-a="calc">Рассчитать</button><p class="err" id="c-err" role="alert"></p></div></section>
   <section><h2>Цель на день</h2><div class="stack"><div class="g2">${F('g-k','Калории',inp(g.k),'inputmode="numeric"')}${F('g-p','Белки, г',inp(g.p))}${F('g-f','Жиры, г',inp(g.f))}${F('g-c','Углеводы, г',inp(g.c))}</div><button class="go" data-a="save-goal">Сохранить цель</button><p class="err" id="g-e" role="alert"></p>
   <p class="mute">Расчёт примерный, по формуле Миффлина для мужчин. Вес за две-три недели не растёт: добавьте 150–200 ккал. Растёт быстрее 0,5 кг в неделю: убавьте.</p></div></section>
+  <section><h2>Оформление</h2><div class="seg">${[['light','Светлое'],['dark','Тёмное'],['auto','Как на телефоне']].map(([k,n])=>`<button data-theme-set="${k}" aria-pressed="${themeIs()==k}">${n}</button>`).join('')}</div></section>
   <section><p class="mute">${esc(who)}</p><button class="txt" data-a="out">Выйти</button></section>`;
 }
 let who='';
@@ -318,7 +330,8 @@ const ACT={
 };
 document.querySelector('main').onclick=e=>{
   const b=e.target.closest('button');if(!b)return;const d=b.dataset;
-  if(d.a)ACT[d.a]();
+  if(d.themeSet){setTheme(d.themeSet);for(const x of b.parentNode.children)x.setAttribute('aria-pressed',x==b)}
+  else if(d.a)ACT[d.a]();
   else if(d.e){const x=log.find(q=>q.id==d.e);if(x)x.per?amount({id:x.ref,n:x.name,per:x.per,dish:x.unit!='г',pc:item(x.ref)?.pc,pn:item(x.ref)?.pn},x):hand(x)}
   else if(d.d){day=d.d;tab='day';draw();scrollTo(0,0)}
   else if(d.p)editProd(item(d.p));
