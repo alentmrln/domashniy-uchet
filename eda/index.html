@@ -3,23 +3,23 @@
 <head>
 <meta charset="utf-8">
 <title>Дневник еды</title>
-<link rel="icon" href="icon.png?v=2" type="image/png">
-<link rel="apple-touch-icon" href="icon.png?v=2">
+<link rel="icon" href="icon.png?v=3" type="image/png">
+<link rel="apple-touch-icon" href="icon.png?v=3">
 <meta name="description" content="Дневник еды: калории, белки, жиры и углеводы.">
 <meta name="robots" content="noindex">
-<meta name="theme-color" content="#163d2e">
+<meta name="theme-color" content="#2b2e33">
 <script>
 // тема: light, dark или auto (как на телефоне); выбор хранится на этом устройстве
 window.themeIs=()=>{try{return localStorage.getItem('eda-theme')||'auto'}catch{return window.themeNow||'auto'}};
 window.setTheme=t=>{if(t){window.themeNow=t;try{localStorage.setItem('eda-theme',t)}catch{}}t=t||themeIs();const d=t=='dark'||t=='auto'&&matchMedia('(prefers-color-scheme:dark)').matches;
-document.documentElement.dataset.theme=d?'dark':'light';document.querySelector('meta[name=theme-color]').content=d?'#0b2a1e':'#163d2e'};
+document.documentElement.dataset.theme=d?'dark':'light';document.querySelector('meta[name=theme-color]').content=d?'#25282d':'#2b2e33'};
 setTheme();matchMedia('(prefers-color-scheme:dark)').addEventListener('change',()=>setTheme());
 </script>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;500;700;900&display=swap">
 <style>
-:root{color-scheme:light;--bg:#fff;--ink:#16241d;--mute:#52645a;--line:#d6e0da;--band:#163d2e;--soft:#ebf2ee;--go:#1d6b4a;--on:#fff;--mid:#6a9c84;--brass:#e9b949;--aim:#b5811a;--red:#a3322a;--edge:#7d9086;--bmute:#bcd3c8;--tick:#6f9786;--toast:#16241d}
-:root[data-theme=dark]{color-scheme:dark;--bg:#101814;--ink:#e6efe9;--mute:#9db0a5;--line:#2a3932;--band:#0b2a1e;--soft:#1f2d26;--go:#4fb286;--on:#08170f;--mid:#3d7f61;--aim:#e9b949;--red:#f0938a;--edge:#64786e;--toast:#33463d}
+:root{color-scheme:light;--bg:#fff;--ink:#1b1e22;--mute:#5a6066;--line:#dcdfe2;--band:#2b2e33;--soft:#f0f1f2;--go:#b04a10;--on:#fff;--mid:#8d949c;--brass:#f29a55;--aim:#2b2e33;--red:#a3262f;--edge:#858b92;--bmute:#c6cbd0;--tick:#7d838b;--toast:#1b1e22}
+:root[data-theme=dark]{color-scheme:dark;--bg:#151719;--ink:#e9ebed;--mute:#a3a9af;--line:#2f3337;--band:#25282d;--soft:#2a2d31;--go:#f29a55;--on:#1d1006;--mid:#6b727a;--aim:#e9ebed;--red:#f58a94;--edge:#6f757c;--toast:#3d4248}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.4 "Golos Text",system-ui,sans-serif;font-variant-numeric:tabular-nums;-webkit-text-size-adjust:100%}
