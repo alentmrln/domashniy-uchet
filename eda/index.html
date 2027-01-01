@@ -67,6 +67,11 @@ ul{list-style:none;margin:8px 0 0;padding:0}
 li{border-top:1px solid var(--line)}
 li>button{width:100%;background:none;border-radius:0;padding:12px 0;text-align:left;display:flex;justify-content:space-between;gap:16px;font-weight:400}
 li b{font-weight:500;display:block;overflow-wrap:anywhere}
+.mc{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:6px;font-size:14px;color:var(--mute)}
+.mc>span{min-width:42px}
+.mc i,.mc em{font-style:normal}
+.mc i{min-width:60px;text-align:center;border:1px solid var(--edge);border-radius:6px;padding:1px 7px;white-space:nowrap}
+.mc em{color:var(--ink);font-weight:500}
 li .n{flex:none;white-space:nowrap;font-weight:700}
 li small{color:var(--mute);font-size:14px;font-weight:400}
 
@@ -170,6 +175,8 @@ const M=['k','p','f','c'];
 const dt=(s,o)=>parse(s).toLocaleDateString('ru-RU',o);
 const dayName=s=>(s==today()?'Сегодня, ':s==shift(today(),-1)?'Вчера, ':'')+dt(s,{day:'numeric',month:'long'});
 const macs=x=>`Б ${f1(x.p)}, Ж ${f1(x.f)}, У ${f1(x.c)}`;
+// белки, жиры, углеводы в рамках; t: подпись перед ними
+const chips=(x,t='')=>`<span class="mc">${t?`<span>${t}</span>`:''}${[['Б','Белки',x.p],['Ж','Жиры',x.f],['У','Углеводы',x.c]].map(([a,n,v])=>`<i aria-label="${n} ${f1(v)} г">${a} <em>${f1(v)}</em></i>`).join('')}</span>`;
 const add4=(a,b)=>Object.fromEntries(M.map(m=>[m,(a[m]||0)+(b[m]||0)]));
 const sum=a=>a.reduce(add4,{k:0,p:0,f:0,c:0});
 const scale=(x,q)=>Object.fromEntries(M.map(m=>[m,r1((x[m]||0)*q)]));
@@ -227,7 +234,7 @@ function drawDay(){
   const y=dayLog(shift(day,-1));
   $('t-day').innerHTML=`<div class="mac">${[['p','Белки'],['f','Жиры'],['c','Углеводы']].map(([m,n])=>`<span>${n}</span><span class="bar"><i style="width:${g?.[m]?Math.min(100,s[m]/g[m]*100):0}%"></i></span><span>${f0(s[m])}${g?' из '+f0(g[m]):''} г</span>`).join('')}</div>
   ${g||!ready.goal?'':'<section><h2>Задайте цель на день</h2><p class="mute" style="margin:4px 0 12px">Рост, вес и тренировки: сайт посчитает калории и БЖУ.</p><button data-a="goal">Рассчитать цель</button></section>'}
-  ${MEALS.map(([m,n,c])=>{const l=L.filter(x=>mealOf(x)==m),o=opened.has(m)&&l.length>0;return`<section class="meal"><div class="row"><h2><button class="fold" data-o="${m}" ${l.length?`aria-expanded="${o}"`:'disabled'}><i class="dot" style="background:${c}"></i><span>${n}<small>${l.length?f0(sum(l).k)+' ккал':'Пусто'}</small></span>${l.length?'<svg viewBox="0 0 12 8" aria-hidden="true"><path d="M1 1.5l5 5 5-5"/></svg>':''}</button></h2><button data-m="${m}" aria-label="Добавить: ${n}">Добавить</button></div>${o?`<ul>${l.map(x=>`<li><button data-e="${esc(x.id)}"><span><b>${esc(x.name)}</b><small>${x.amt?f1(x.amt)+' '+esc(x.unit)+', ':''}${macs(x)}</small></span><span class="n">${f0(x.k)} <small>ккал</small></span></button></li>`).join('')}</ul>`:''}</section>`}).join('')}
+  ${MEALS.map(([m,n,c])=>{const l=L.filter(x=>mealOf(x)==m),o=opened.has(m)&&l.length>0;return`<section class="meal"><div class="row"><h2><button class="fold" data-o="${m}" ${l.length?`aria-expanded="${o}"`:'disabled'}><i class="dot" style="background:${c}"></i><span>${n}<small>${l.length?f0(sum(l).k)+' ккал':'Пусто'}</small></span>${l.length?'<svg viewBox="0 0 12 8" aria-hidden="true"><path d="M1 1.5l5 5 5-5"/></svg>':''}</button></h2><button data-m="${m}" aria-label="Добавить: ${n}">Добавить</button></div>${o?`<ul>${l.map(x=>`<li><button data-e="${esc(x.id)}"><span><b>${esc(x.name)}</b>${chips(x,x.amt?f1(x.amt)+' '+esc(x.unit):'')}</span><span class="n">${f0(x.k)} <small>ккал</small></span></button></li>`).join('')}</ul>`:''}</section>`}).join('')}
   ${!ready.log?'<p class="mute" style="margin-top:20px">Загружаю записи…</p>':!L.length&&y.length?`<button data-a="copy" style="margin-top:24px;width:100%">Повторить ${day==today()?'вчерашний':'предыдущий'} день</button>`:''}`;
 }
 function drawWeek(){
@@ -248,11 +255,11 @@ function chart(W){
   <polyline points="${W.map(x=>X(x)+','+Y(x.kg)).join(' ')}" fill="none" style="stroke:var(--go)" stroke-width="2"/>${W.map(x=>`<circle cx="${X(x)}" cy="${Y(x.kg)}" r="4" style="fill:var(--go);stroke:var(--bg)" stroke-width="2"><title>${dt(x.id,{day:'numeric',month:'long'})}: ${f1(x.kg)} кг</title></circle>`).join('')}
   <text x="${X(e)+9}" y="${Y(e.kg)+5}" font-size="15" font-weight="700" style="fill:var(--ink)">${f1(e.kg)}</text><text x="40" y="151" font-size="13" style="fill:var(--mute)">${dt(W[0].id,{day:'numeric',month:'short'})}</text><text x="290" y="151" font-size="13" style="fill:var(--mute)" text-anchor="middle">${dt(e.id,{day:'numeric',month:'short'})}</text></svg>`;
 }
-const li=(x,a,r)=>`<li><button ${a}><span><b>${esc(x.n)}</b><small>${r}</small></span><span class="n">${f0(x.k)} <small>ккал</small></span></button></li>`;
+const li=(x,a,r)=>`<li><button ${a}><span><b>${esc(x.n)}</b>${r}</span><span class="n">${f0(x.k)} <small>ккал</small></span></button></li>`;
 function drawFood(){
-  $('t-food').innerHTML=`<section><div class="row"><h2>Готовые блюда</h2><button data-a="dish">Добавить</button></div>${dishes.length?`<ul>${dishes.map(d=>li({n:d.n,k:dishSum(d).k},`data-dish="${esc(d.id)}"`,'Порция. '+macs(dishSum(d)))).join('')}</ul>`:'<p class="mute">Соберите блюдо один раз и записывайте его одним нажатием.</p>'}</section>
+  $('t-food').innerHTML=`<section><div class="row"><h2>Готовые блюда</h2><button data-a="dish">Добавить</button></div>${dishes.length?`<ul>${dishes.map(d=>li({n:d.n,k:dishSum(d).k},`data-dish="${esc(d.id)}"`,chips(dishSum(d),'Порция'))).join('')}</ul>`:'<p class="mute">Соберите блюдо один раз и записывайте его одним нажатием.</p>'}</section>
   <section><div class="row"><h2>Продукты</h2><button data-a="prod">Добавить</button></div><p class="mute">На 100 г. Крупы сухие, мясо и рыба сырые. Отметка «уточнить» значит, что цифры примерные: впишите данные с упаковки.</p>
-  <ul>${items().map(x=>li(x,`data-p="${esc(x.id)}"`,macs(x)+(x.ok?'':'. Уточнить'))).join('')}</ul></section>`;
+  <ul>${items().map(x=>li(x,`data-p="${esc(x.id)}"`,chips(x)+(x.ok?'':'<small style="display:block;margin-top:4px">Уточнить</small>'))).join('')}</ul></section>`;
 }
 const F=(id,t,v,x='inputmode="decimal"')=>`<label>${t}<input id="${id}" value="${esc(v??'')}" ${x} autocomplete="off"></label>`;
 function calc(w,h,a,t,m){const k=(10*w+6.25*h-5*a+5)*[1.375,1.45,1.55,1.65][t]+(m=='up'?250:0),K=Math.round(k/10)*10,p=Math.round(w*1.8),f=Math.round(w);return{k:K,p,f,c:Math.max(0,Math.round((K-p*4-f*9)/4))}}
@@ -344,7 +351,7 @@ function choose(title,pick,full){
     const q=($('q')?.value||'').trim().toLowerCase().replace(/ё/g,'е'),has=n=>n.toLowerCase().replace(/ё/g,'е').includes(q);
     const all=[...(full?dishes.map(d=>({...dishSum(d),id:'d:'+d.id,n:d.n,dish:1})):[]),...items()].filter(x=>has(x.n));
     const rank=x=>{const i=rec.indexOf(x.id);return i<0?(x.dish?500:999):i};all.sort((a,b)=>rank(a)-rank(b));
-    $('res').innerHTML=all.map(x=>li(x,`data-c="pick" data-v="${esc(x.id)}"`,(x.dish?'Порция. ':'На 100 г. ')+macs(x))).join('')||`<li><p class="mute" style="padding:12px 0">Такого продукта нет. Добавьте его: данные есть на упаковке.</p></li>`;
+    $('res').innerHTML=all.map(x=>li(x,`data-c="pick" data-v="${esc(x.id)}"`,chips(x,x.dish?'Порция':'100 г'))).join('')||`<li><p class="mute" style="padding:12px 0">Такого продукта нет. Добавьте его: данные есть на упаковке.</p></li>`;
   };
   sheet(title,`<div class="stack"><input id="q" type="search" placeholder="Найти продукт" aria-label="Найти продукт" autocomplete="off"><div class="g2"><button data-c="neu">Новый продукт</button>${full?'<button data-c="hand">Только калории</button>':''}</div></div><ul id="res"></ul>`,
    {input:list,enter(){},pick:id=>pick(id),neu:()=>editProd(null,$('q').value.trim(),id=>pick(id)),hand:()=>hand()});
@@ -356,13 +363,13 @@ function amount(src,old){
   const dish=src.dish,per=src.per||src,last=log.filter(x=>x.ref==src.id&&x.id!=old?.id).sort((a,b)=>b.at-a.at)[0];
   const unit=dish?'порц.':'г',v0=old?.amt??(dish?1:last?.amt??src.pc??100),q=dish?[.5,1,1.5,2]:[...new Set([...(src.pc?[1,2,3].map(n=>n*src.pc):[]),50,100,150,200])];
   const val=()=>num($('am').value),calcd=()=>scale(per,val()/(dish?1:100));
-  const show=()=>{const ok=val()>0,x=ok?calcd():{};$('sm').innerHTML=ok?`<strong>${f0(x.k)} ккал</strong>${macs(x)}`:'<span class="mute">Введите количество</span>'};
+  const show=()=>{const ok=val()>0,x=ok?calcd():{};$('sm').innerHTML=ok?`<strong>${f0(x.k)} ккал</strong>${chips(x)}`:'<span class="mute">Введите количество</span>'};
   const save=()=>{if(!(val()>0))return $('am').focus();
     const d={meal:$('x-meal')?.value||meal,date:old?.date||day,at:old?.at||Date.now(),name:src.n,ref:src.id||'',amt:val(),unit,per:Object.fromEntries(M.map(m=>[m,per[m]||0])),...calcd()};
     put('log',old?.id||nid(),d);close();toast(old?'Запись изменена':`Записано: ${src.n}`)};
   sheet(src.n,`<div class="stack"><label>${dish?'Сколько порций':'Сколько граммов'}<input id="am" class="amt" inputmode="decimal" value="${inp(v0)}" autocomplete="off"></label></div>
   <div class="chips">${q.map(n=>`<button data-c="set" data-v="${n}">${src.pc&&n%src.pc==0&&n/src.pc<4?`${n/src.pc} ${esc(src.pn||'шт')} (${n} г)`:f1(n)+' '+unit}</button>`).join('')}</div>
-  <p class="sum" id="sm"></p><div class="stack">${mealSel(old)}<button class="go" data-c="save">${old?'Сохранить':'Записать'}</button>${old?'<button class="bad" data-c="rm">Удалить запись</button>':''}</div>`,
+  <div class="sum" id="sm"></div><div class="stack">${mealSel(old)}<button class="go" data-c="save">${old?'Сохранить':'Записать'}</button>${old?'<button class="bad" data-c="rm">Удалить запись</button>':''}</div>`,
   {input:show,save,set:v=>{$('am').value=inp(+v);show()},rm:()=>drop(old)});
   show();if(!old)$('am').select();
 }
@@ -389,10 +396,10 @@ function editProd(x,name,then){
 function editDish(d){
   d=structuredClone(d||{n:'',parts:[]});
   const keep=()=>{if($('x-n'))d.n=$('x-n').value;d.parts.forEach((p,i)=>{const e=$('pt-'+i);if(e)p.g=num(e.value)})};
-  const tot=()=>{const ok=d.parts.every(p=>p.g>0);$('sm').innerHTML=d.parts.length&&ok?`<strong>${f0(dishSum(d).k)} ккал</strong>${macs(dishSum(d))}`:`<span class="mute">${d.parts.length?'Впишите граммы для каждого продукта':'Добавьте продукты'}</span>`};
+  const tot=()=>{const ok=d.parts.every(p=>p.g>0);$('sm').innerHTML=d.parts.length&&ok?`<strong>${f0(dishSum(d).k)} ккал</strong>${chips(dishSum(d))}`:`<span class="mute">${d.parts.length?'Впишите граммы для каждого продукта':'Добавьте продукты'}</span>`};
   const show=()=>{sheet(d.id?'Изменить блюдо':'Новое блюдо',`<div class="stack">${F('x-n','Название',d.n,'placeholder="Рис с курицей"')}<p class="mute">Граммы на одну порцию</p>
     ${d.parts.map((p,i)=>`<div class="row"><label style="flex:1;color:var(--ink);font-size:17px">${esc(p.n)}<input id="pt-${i}" inputmode="decimal" value="${p.g>0?inp(p.g):''}"></label><button class="bad" data-c="off" data-v="${i}" style="align-self:end">Убрать</button></div>`).join('')}
-    <button data-c="more">Добавить продукт</button></div><p class="sum" id="sm"></p><div class="stack"><p class="err" id="x-e" role="alert"></p><button class="go" data-c="save">Сохранить блюдо</button>${d.id?'<button class="bad" data-c="rm">Удалить блюдо</button>':''}</div>`,
+    <button data-c="more">Добавить продукт</button></div><div class="sum" id="sm"></div><div class="stack"><p class="err" id="x-e" role="alert"></p><button class="go" data-c="save">Сохранить блюдо</button>${d.id?'<button class="bad" data-c="rm">Удалить блюдо</button>':''}</div>`,
     {input(){keep();tot()},enter(){},off:i=>{keep();d.parts.splice(i,1);show()},
      more:()=>{keep();choose('Добавить в блюдо',id=>{const x=item(id)||{...mine[id]};d.parts.push({n:x.n,...Object.fromEntries(M.map(m=>[m,x[m]])),g:x.pc||100});show()})},
      save:()=>{keep();if(!d.n.trim())return $('x-e').textContent='Впишите название.';if(!d.parts.length||!d.parts.every(p=>p.g>0))return $('x-e').textContent='Нужен хотя бы один продукт, и у каждого вес в граммах.';put('dishes',d.id||nid(),{n:d.n.trim(),parts:d.parts});close();toast('Блюдо сохранено')},
@@ -439,7 +446,7 @@ document.querySelector('main').onclick=e=>{
 let seen=today();document.addEventListener('visibilitychange',()=>{if(!document.hidden&&today()!=seen){if(day==seen)day=today();seen=today();if(me)draw()}});
 
 // ---- новая версия: сверяем номер на сайте со своим. VER меняется при каждой публикации
-const VER='20270101192642';
+const VER='20270101193238';
 let asked=0;
 async function checkVer(){
   if(document.hidden||Date.now()-asked<60000)return;asked=Date.now();
