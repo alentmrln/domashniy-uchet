@@ -1,12 +1,19 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    // Читать и менять записи могут только перечисленные адреса Google.
     // Настоящие адреса вписываются в консоли Firebase, не в этом открытом файле.
-    match /{document=**} {
-      allow read, write: if request.auth != null
+    function known(list) {
+      return request.auth != null
         && request.auth.token.email_verified == true
-        && request.auth.token.email in ['ВАШ_АДРЕС@gmail.com'];
+        && request.auth.token.email in list;
+    }
+    // «Домашний учёт»: общие записи для перечисленных адресов.
+    match /{col}/{rest=**} {
+      allow read, write: if col != 'food' && known(['ВАШ_АДРЕС@gmail.com', 'ВТОРОЙ_АДРЕС@gmail.com']);
+    }
+    // «Дневник еды»: каждый видит только свои записи.
+    match /food/{uid}/{rest=**} {
+      allow read, write: if known(['ВАШ_АДРЕС@gmail.com']) && request.auth.uid == uid;
     }
   }
 }
