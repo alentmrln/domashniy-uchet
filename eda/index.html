@@ -127,6 +127,7 @@ dialog .in{padding-block:calc(12px + env(safe-area-inset-top)) calc(24px + env(s
 <script src="../firebase-config.js"></script>
 <script src="products.js"></script>
 <script>
+'use strict'; // функции не попадают в window и не подменяют window.open
 {
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
@@ -241,7 +242,7 @@ let who='';
 
 // ---- окно
 let cb={};
-function open(t,html,h={}){cb=h;$('d-title').textContent=t;$('d-body').innerHTML=html;if(!$('dlg').open)$('dlg').showModal();$('dlg').scrollTop=0}
+function sheet(t,html,h={}){cb=h;$('d-title').textContent=t;$('d-body').innerHTML=html;if(!$('dlg').open)$('dlg').showModal();$('dlg').scrollTop=0}
 const close=()=>$('dlg').close();
 $('d-x').onclick=close;
 $('d-body').onclick=e=>{const b=e.target.closest('[data-c]');if(b)cb[b.dataset.c]?.(b.dataset.v,b)};
@@ -257,7 +258,7 @@ function choose(title,pick,full){
     const rank=x=>{const i=rec.indexOf(x.id);return i<0?(x.dish?500:999):i};all.sort((a,b)=>rank(a)-rank(b));
     $('res').innerHTML=all.map(x=>li(x,`data-c="pick" data-v="${esc(x.id)}"`,(x.dish?'Порция. ':'На 100 г. ')+macs(x))).join('')||`<li><p class="mute" style="padding:12px 0">Такого продукта нет. Добавьте его: данные есть на упаковке.</p></li>`;
   };
-  open(title,`<div class="stack"><input id="q" type="search" placeholder="Найти продукт" aria-label="Найти продукт" autocomplete="off"><div class="g2"><button data-c="neu">Новый продукт</button>${full?'<button data-c="hand">Только калории</button>':''}</div></div><ul id="res"></ul>`,
+  sheet(title,`<div class="stack"><input id="q" type="search" placeholder="Найти продукт" aria-label="Найти продукт" autocomplete="off"><div class="g2"><button data-c="neu">Новый продукт</button>${full?'<button data-c="hand">Только калории</button>':''}</div></div><ul id="res"></ul>`,
    {input:list,enter(){},pick:id=>pick(id),neu:()=>editProd(null,$('q').value.trim(),id=>pick(id)),hand:()=>hand()});
   list();
 }
@@ -270,7 +271,7 @@ function amount(src,old){
   const save=()=>{if(!(val()>0))return $('am').focus();
     const d={date:old?.date||day,at:old?.at||Date.now(),name:src.n,ref:src.id||'',amt:val(),unit,per:Object.fromEntries(M.map(m=>[m,per[m]||0])),...calcd()};
     put('log',old?.id||nid(),d);close();toast(old?'Запись изменена':`Записано: ${src.n}`)};
-  open(src.n,`<div class="stack"><label>${dish?'Сколько порций':'Сколько граммов'}<input id="am" class="amt" inputmode="decimal" value="${inp(v0)}" autocomplete="off"></label></div>
+  sheet(src.n,`<div class="stack"><label>${dish?'Сколько порций':'Сколько граммов'}<input id="am" class="amt" inputmode="decimal" value="${inp(v0)}" autocomplete="off"></label></div>
   <div class="chips">${q.map(n=>`<button data-c="set" data-v="${n}">${src.pc&&n%src.pc==0&&n/src.pc<4?`${n/src.pc} ${esc(src.pn||'шт')} (${n} г)`:f1(n)+' '+unit}</button>`).join('')}</div>
   <p class="sum" id="sm"></p><div class="stack"><button class="go" data-c="save">${old?'Сохранить':'Записать'}</button>${old?'<button class="bad" data-c="rm">Удалить запись</button>':''}</div>`,
   {input:show,save,set:v=>{$('am').value=inp(+v);show()},rm:()=>drop(old)});
@@ -285,7 +286,7 @@ function readQuad(needAll){
 }
 function hand(old){
   const save=()=>{const o=readQuad();if(!o)return;put('log',old?.id||nid(),{date:old?.date||day,at:old?.at||Date.now(),name:$('x-n').value.trim()||'Приём пищи',ref:'',amt:0,unit:'',...o});close();toast(old?'Запись изменена':'Записано')};
-  open(old?'Изменить запись':'Только калории',`<div class="stack"><p class="mute">Для кафе и гостей, когда взвесить нельзя.</p>${F('x-n','Что ели',old?.name,'')}${quad(old)}<p class="err" id="x-e" role="alert"></p><button class="go" data-c="save">${old?'Сохранить':'Записать'}</button>${old?'<button class="bad" data-c="rm">Удалить запись</button>':''}</div>`,{save,rm:()=>drop(old)});
+  sheet(old?'Изменить запись':'Только калории',`<div class="stack"><p class="mute">Для кафе и гостей, когда взвесить нельзя.</p>${F('x-n','Что ели',old?.name,'')}${quad(old)}<p class="err" id="x-e" role="alert"></p><button class="go" data-c="save">${old?'Сохранить':'Записать'}</button>${old?'<button class="bad" data-c="rm">Удалить запись</button>':''}</div>`,{save,rm:()=>drop(old)});
 }
 function editProd(x,name,then){
   const save=()=>{const n=$('x-n').value.trim();if(!n){$('x-e').textContent='Впишите название.';return $('x-n').focus()}
@@ -293,14 +294,14 @@ function editProd(x,name,then){
     if(o.p+o.f+o.c>100.5){$('x-e').textContent='Белков, жиров и углеводов вместе больше 100 г на 100 г. Проверьте числа.';return}
     const s=$('x-pc').value.trim(),pc=s?num(s):0;if(isNaN(pc)){$('x-e').textContent='Проверьте вес одной штуки.';return}
     const id=x?.id||nid(),d={n,...o,pc,pn:x?.pn||'шт',ok:true};mine[id]=d;put('items',id,d);toast('Продукт сохранён');then?then(id):close();draw()};
-  open(x?'Изменить продукт':'Новый продукт',`<div class="stack">${F('x-n','Название',x?.n??name,'')}<p class="mute">На 100 г, как на упаковке</p>${quad(x)}${F('x-pc',`Вес: 1 ${esc(x?.pn||'шт')}, г (если удобно считать штуками)`,x?.pc?inp(x.pc):'')}<p class="err" id="x-e" role="alert"></p><button class="go" data-c="save">Сохранить продукт</button>${x?'<button class="bad" data-c="rm">Удалить продукт</button>':''}</div>`,
+  sheet(x?'Изменить продукт':'Новый продукт',`<div class="stack">${F('x-n','Название',x?.n??name,'')}<p class="mute">На 100 г, как на упаковке</p>${quad(x)}${F('x-pc',`Вес: 1 ${esc(x?.pn||'шт')}, г (если удобно считать штуками)`,x?.pc?inp(x.pc):'')}<p class="err" id="x-e" role="alert"></p><button class="go" data-c="save">Сохранить продукт</button>${x?'<button class="bad" data-c="rm">Удалить продукт</button>':''}</div>`,
   {save,rm:()=>{const had=mine[x.id];put('items',x.id,{...(had||{}),gone:true});close();toast('Продукт удалён',()=>had?put('items',x.id,had):del('items',x.id))}});
 }
 function editDish(d){
   d=structuredClone(d||{n:'',parts:[]});
   const keep=()=>{if($('x-n'))d.n=$('x-n').value;d.parts.forEach((p,i)=>{const e=$('pt-'+i);if(e)p.g=num(e.value)})};
   const tot=()=>{const ok=d.parts.every(p=>p.g>0);$('sm').innerHTML=d.parts.length&&ok?`<strong>${f0(dishSum(d).k)} ккал</strong>${macs(dishSum(d))}`:`<span class="mute">${d.parts.length?'Впишите граммы для каждого продукта':'Добавьте продукты'}</span>`};
-  const show=()=>{open(d.id?'Изменить блюдо':'Новое блюдо',`<div class="stack">${F('x-n','Название',d.n,'placeholder="Рис с курицей"')}<p class="mute">Граммы на одну порцию</p>
+  const show=()=>{sheet(d.id?'Изменить блюдо':'Новое блюдо',`<div class="stack">${F('x-n','Название',d.n,'placeholder="Рис с курицей"')}<p class="mute">Граммы на одну порцию</p>
     ${d.parts.map((p,i)=>`<div class="row"><label style="flex:1;color:var(--ink);font-size:17px">${esc(p.n)}<input id="pt-${i}" inputmode="decimal" value="${p.g>0?inp(p.g):''}"></label><button class="bad" data-c="off" data-v="${i}" style="align-self:end">Убрать</button></div>`).join('')}
     <button data-c="more">Добавить продукт</button></div><p class="sum" id="sm"></p><div class="stack"><p class="err" id="x-e" role="alert"></p><button class="go" data-c="save">Сохранить блюдо</button>${d.id?'<button class="bad" data-c="rm">Удалить блюдо</button>':''}</div>`,
     {input(){keep();tot()},enter(){},off:i=>{keep();d.parts.splice(i,1);show()},
@@ -311,7 +312,7 @@ function editDish(d){
 }
 function editWeight(x){
   const save=()=>{const k=num($('w-k').value),d=$('w-d').value;if(!(k>=30&&k<=300)||!d||d>today())return $('x-e').textContent='Проверьте вес и дату.';if(x&&x.id!=d)del('weights',x.id);put('weights',d,{kg:r1(k)});close();toast('Вес записан')};
-  open(x?'Изменить вес':'Записать вес',`<div class="stack"><label>Вес, кг<input id="w-k" class="amt" inputmode="decimal" value="${inp(x?.kg)}" autocomplete="off"></label><label>Дата<input id="w-d" type="date" max="${today()}" value="${x?.id||today()}"></label><p class="err" id="x-e" role="alert"></p><button class="go" data-c="save">Записать вес</button>${x?'<button class="bad" data-c="rm">Удалить запись</button>':''}</div>`,
+  sheet(x?'Изменить вес':'Записать вес',`<div class="stack"><label>Вес, кг<input id="w-k" class="amt" inputmode="decimal" value="${inp(x?.kg)}" autocomplete="off"></label><label>Дата<input id="w-d" type="date" max="${today()}" value="${x?.id||today()}"></label><p class="err" id="x-e" role="alert"></p><button class="go" data-c="save">Записать вес</button>${x?'<button class="bad" data-c="rm">Удалить запись</button>':''}</div>`,
   {save,rm:()=>{del('weights',x.id);close();toast('Запись удалена',()=>put('weights',x.id,{kg:x.kg}))}});
 }
 
