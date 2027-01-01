@@ -2,10 +2,10 @@
 <html lang="ru">
 <head>
 <meta charset="utf-8">
-<title>Дневник еды</title>
+<title>Дневник</title>
 <link rel="icon" href="icon.png?v=3" type="image/png">
 <link rel="apple-touch-icon" href="icon.png?v=3">
-<meta name="description" content="Дневник еды: калории, белки, жиры и углеводы.">
+<meta name="description" content="Дневник еды и тренировок.">
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#2b2e33">
 <script>
@@ -45,6 +45,9 @@ section{padding-top:24px}
 /* верх: сколько съедено */
 .band{background:var(--band);color:#fff;padding:calc(8px + env(safe-area-inset-top)) 0 24px}
 .band button{background:none;color:#fff;font-size:26px;width:44px;padding:0}
+.band .parts{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;margin-bottom:8px;border-radius:10px;background:#0003}
+.band .parts button{width:auto;font-size:17px;font-weight:500;color:var(--bmute);border-radius:7px}
+.band .parts [aria-current]{background:#ffffff26;color:#fff;font-weight:700}
 .band .day{font-size:17px;width:auto;font-weight:500}
 .left{font-size:44px;line-height:1.05;font-weight:900;letter-spacing:-.02em;margin-top:12px}
 .sub{color:var(--bmute);margin-top:4px}
@@ -108,6 +111,7 @@ dialog .in{padding-block:calc(12px + env(safe-area-inset-top)) calc(24px + env(s
 </head>
 <body>
 <header class="band"><div class="in">
+  <nav class="parts" id="parts" aria-label="Раздел"><button data-part="food">Еда</button><button data-part="gym">Тренировки</button></nav>
   <div id="h-day">
     <div class="row"><button id="prev" aria-label="Предыдущий день">‹</button><button class="day" id="day"></button><button id="next" aria-label="Следующий день">›</button></div>
     <h1 class="left" id="left"></h1><p class="sub" id="sub"></p>
@@ -116,9 +120,9 @@ dialog .in{padding-block:calc(12px + env(safe-area-inset-top)) calc(24px + env(s
   <h1 class="left" id="h-tab" hidden></h1>
 </div></header>
 <main class="in">
-  <div id="t-day"></div><div id="t-week" hidden></div><div id="t-food" hidden></div><div id="t-goal" hidden></div>
+  <div id="t-day"></div><div id="t-week" hidden></div><div id="t-food" hidden></div><div id="t-goal" hidden></div><div id="t-gym" hidden><section><h2>Тренировок пока нет</h2><p class="mute" style="margin-top:4px">Записывать их здесь можно будет после настройки раздела.</p></section></div>
 </main>
-<div class="dock"><div class="in">
+<div class="dock" id="dock"><div class="in">
   <nav class="tabs" id="tabs"><button data-t="day">День</button><button data-t="week">Неделя</button><button data-t="food">Продукты</button><button data-t="goal">Цель</button></nav>
 </div></div>
 <dialog id="dlg" aria-labelledby="d-title"><div class="in">
@@ -127,7 +131,7 @@ dialog .in{padding-block:calc(12px + env(safe-area-inset-top)) calc(24px + env(s
 </div></dialog>
 <div id="toast" popover="manual" role="status" hidden></div>
 <div id="gate"><div class="in" style="width:100%">
-  <h1>Дневник еды</h1><p id="g-text">Загружаю…</p>
+  <h1>Дневник</h1><p id="g-text">Загружаю…</p>
   <button class="go" id="g-in" hidden>Войти через Google</button><div class="err" id="g-err" role="alert"></div>
 </div></div>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
@@ -187,7 +191,12 @@ function dishSum(d){return sum(d.parts.map(x=>scale(x,x.g/100)))}
 
 // ---- экраны
 const TITLES={week:'Неделя',food:'Продукты',goal:'Цель'};
+let part='food';try{if(localStorage.getItem('eda-part')=='gym')part='gym'}catch{}
 function draw(){
+  const gym=part=='gym';
+  for(const b of $('parts').children)b.dataset.part==part?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current');
+  $('dock').hidden=gym;$('t-gym').hidden=!gym;
+  if(gym){for(const t of['day','week','food','goal'])$('t-'+t).hidden=true;$('h-day').hidden=true;$('h-tab').hidden=false;$('h-tab').textContent='Тренировки';return}
   for(const t of['day','week','food','goal'])$('t-'+t).hidden=t!=tab;
   for(const b of $('tabs').children)b.dataset.t==tab?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current');
   $('h-day').hidden=tab!='day';$('h-tab').hidden=tab=='day';$('h-tab').textContent=TITLES[tab]||'';
@@ -332,6 +341,7 @@ function editWeight(x){
 
 // ---- нажатия
 $('tabs').onclick=e=>{const t=e.target.dataset.t;if(t){if(t=='day'&&tab=='day')day=today();tab=t;draw();scrollTo(0,0)}};
+$('parts').onclick=e=>{const p=e.target.dataset.part;if(p&&p!=part){part=p;try{localStorage.setItem('eda-part',p)}catch{}draw();scrollTo(0,0)}};
 $('prev').onclick=()=>{day=shift(day,-1);draw()};$('next').onclick=()=>{day=shift(day,1);draw()};$('day').onclick=()=>{day=today();draw()};
 const ACT={
   fit(b){$('g-k').value=b.dataset.k;fit()},
@@ -369,7 +379,7 @@ else{
   let uid=null;
   auth.onAuthStateChanged(async u=>{
     if(uid&&u?.uid!=uid)return location.reload();
-    if(!u)return gate('Калории, белки, жиры и углеводы за каждый день. Войдите, чтобы открыть свои записи.',true);
+    if(!u)return gate('Еда и тренировки в одном месте. Войдите, чтобы открыть свои записи.',true);
     if(uid)return;uid=u.uid;who=u.email||'';
     const db=firebase.firestore();try{await db.enablePersistence({synchronizeTabs:true})}catch{}
     me=db.collection('food').doc(uid);$('gate').hidden=true;draw();
